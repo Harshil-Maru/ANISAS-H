@@ -188,19 +188,17 @@ def _iter_host_ips(
 def calculate_dynamic_chunking(total_ips: int) -> tuple[int, int, int]:
     """
     Dynamically determine (num_chunks, chunk_size, total_workers) based on total candidate IP count.
-    Ensures 100% of candidate hosts are scanned concurrently in optimal batch sizes.
+    Ensures candidate hosts are scanned concurrently in optimal batch sizes without overloading host sockets.
     """
-    if total_ips <= 64:
+    if total_ips <= 16:
         num_chunks = 2
-    elif total_ips <= 512:
-        num_chunks = 8
-    elif total_ips <= 4096:
-        num_chunks = 16
+    elif total_ips <= 64:
+        num_chunks = 4
     else:
-        num_chunks = 32
+        num_chunks = 8
 
     chunk_size = (total_ips + num_chunks - 1) // num_chunks
-    total_workers = min(200, max(20, num_chunks * 5))
+    total_workers = min(25, max(5, num_chunks * 2))
     return num_chunks, chunk_size, total_workers
 
 
@@ -213,9 +211,10 @@ def discover_hosts(
     subnets: List[Subnet],
     max_workers: Optional[int] = None,
     host_timeout: float = settings.RECON_HOST_TIMEOUT_S,
-    max_hosts_per_subnet: Optional[int] = None,
+    max_hosts_per_subnet: Optional[int] = settings.RECON_MAX_HOSTS_PER_SUBNET,
     include_unreachable: bool = False,
     asn_meta: Optional[Dict[str, Any]] = None,
+    target_ip: Optional[str] = None,
 ) -> List[Host]:
     """
     Discover all reachable hosts across a list of target subnets using dynamic adaptive chunking.
@@ -226,21 +225,35 @@ def discover_hosts(
         subnets:              Validated ``Subnet`` objects from parser.py.
         max_workers:          Optional explicit worker thread count.
         host_timeout:         Per-host probe timeout in seconds.
-        max_hosts_per_subnet: Host count cap per subnet (None for uncapped scanning).
+        max_hosts_per_subnet: Host count cap per subnet.
         include_unreachable:  If True, unreachable hosts are included in output.
         asn_meta:             Optional ASN metadata from Module 1 for host enrichment.
+        target_ip:            Primary target IP address to probe first.
 
     Returns:
         List of ``Host`` objects. By default only reachable hosts are returned.
     """
-    if not subnets:
-        raise HostDiscoveryError("discover_hosts: no subnets provided.")
+    if not subnets and not target_ip:
+        raise HostDiscoveryError("discover_hosts: no subnets or target IP provided.")
 
     # Build (ip, subnet_cidr) pairs across all subnets
     probe_targets: List[tuple[str, str]] = []
+    seen_ips = set()
+
+    # 1. ALWAYS prioritize target_ip if provided
+    if target_ip:
+        parent_cidr = subnets[0].cidr if subnets else f"{target_ip}/32"
+        probe_targets.append((target_ip, parent_cidr))
+        seen_ips.add(target_ip)
+
+    # 2. Add candidate IPs from subnets (capped per subnet)
+    host_cap = max_hosts_per_subnet if (max_hosts_per_subnet and max_hosts_per_subnet > 0) else 16
     for subnet in subnets:
-        ips = _iter_host_ips(subnet, max_hosts=max_hosts_per_subnet)
-        probe_targets.extend((ip, subnet.cidr) for ip in ips)
+        ips = _iter_host_ips(subnet, max_hosts=host_cap)
+        for ip in ips:
+            if ip not in seen_ips:
+                seen_ips.add(ip)
+                probe_targets.append((ip, subnet.cidr))
 
     if not probe_targets:
         raise HostDiscoveryError(
@@ -250,9 +263,9 @@ def discover_hosts(
 
     total = len(probe_targets)
     
-    # Calculate dynamic chunking and concurrency
+    # Calculate dynamic chunking and concurrency (max 25 workers)
     num_chunks, chunk_size, dyn_workers = calculate_dynamic_chunking(total)
-    workers_to_use = max(max_workers or 20, dyn_workers)
+    workers_to_use = min(max_workers or 20, dyn_workers)
 
     logger.info(
         "discover_hosts: dynamic adaptive chunking — %d candidate IPs, %d chunks (chunk_size=%d), %d total workers",

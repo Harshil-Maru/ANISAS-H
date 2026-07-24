@@ -47,10 +47,10 @@ class Settings:
     CACHE_TTL_SECONDS: int = int(os.getenv("CACHE_TTL_SECONDS", "300"))
 
     # ── Module 2: Network Reconnaissance ──────────────────────────────────────
-    RECON_MAX_WORKERS: int = int(os.getenv("RECON_MAX_WORKERS", "50"))
-    RECON_HOST_TIMEOUT_S: float = float(os.getenv("RECON_HOST_TIMEOUT_S", "0.4"))
-    RECON_PORT_TIMEOUT_S: float = float(os.getenv("RECON_PORT_TIMEOUT_S", "0.2"))
-    RECON_MAX_HOSTS_PER_SUBNET: int | None = None  # Uncapped dynamic scanning
+    RECON_MAX_WORKERS: int = int(os.getenv("RECON_MAX_WORKERS", "20"))
+    RECON_HOST_TIMEOUT_S: float = float(os.getenv("RECON_HOST_TIMEOUT_S", "0.3"))
+    RECON_PORT_TIMEOUT_S: float = float(os.getenv("RECON_PORT_TIMEOUT_S", "0.15"))
+    RECON_MAX_HOSTS_PER_SUBNET: int = int(os.getenv("RECON_MAX_HOSTS_PER_SUBNET", "16"))
     RECON_MAX_IPV6_PREFIX_LEN: int = int(os.getenv("RECON_MAX_IPV6_PREFIX_LEN", "112"))
     RECON_ENABLE_PORT_SCAN: bool = os.getenv("RECON_ENABLE_PORT_SCAN", "true").lower() == "true"
     RECON_ENABLE_OS_FINGERPRINT: bool = os.getenv("RECON_ENABLE_OS_FINGERPRINT", "true").lower() == "true"
@@ -59,25 +59,25 @@ class Settings:
     RECON_BANNER_MAX_BYTES: int = int(os.getenv("RECON_BANNER_MAX_BYTES", "1024"))
     RECON_CACHE_TTL_S: int = int(os.getenv("RECON_CACHE_TTL_S", "3600"))
 
-    # Scan profiles dictionary: Uncapped scanning with adaptive dynamic chunking
+    # Scan profiles dictionary: Bounded scanning with adaptive dynamic chunking
     RECON_PROFILES: dict = {
         "quick": {
-            "max_workers": 100,
-            "host_timeout_s": 0.3,
-            "port_timeout_s": 0.15,
-            "max_hosts_per_subnet": None,
+            "max_workers": 15,
+            "host_timeout_s": 0.2,
+            "port_timeout_s": 0.1,
+            "max_hosts_per_subnet": 16,
         },
         "standard": {
-            "max_workers": 50,
-            "host_timeout_s": 0.4,
-            "port_timeout_s": 0.2,
-            "max_hosts_per_subnet": None,
+            "max_workers": 20,
+            "host_timeout_s": 0.3,
+            "port_timeout_s": 0.15,
+            "max_hosts_per_subnet": 16,
         },
         "comprehensive": {
             "max_workers": 25,
-            "host_timeout_s": 1.0,
-            "port_timeout_s": 0.5,
-            "max_hosts_per_subnet": None,
+            "host_timeout_s": 0.4,
+            "port_timeout_s": 0.2,
+            "max_hosts_per_subnet": 32,
         },
     }
 

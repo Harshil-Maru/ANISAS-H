@@ -118,8 +118,8 @@ class WirelessStage(PipelineStage):
     def execute(self, context: PipelineContext) -> None:
         logger.info("Pipeline Stage: Running Wireless intelligence and MAC analysis for %s", context.target_ip)
         wireless_service = get_wireless_service()
-        # Runs Module 5 full wireless scan
-        context.module5_data = wireless_service.run_full_scan(WirelessFullScanRequest())
+        # Fast non-blocking wireless analysis without hardware rescan delay
+        context.module5_data = wireless_service.run_full_scan(WirelessFullScanRequest(rescan=False))
         context.stages_completed.append(self.name)
 
 

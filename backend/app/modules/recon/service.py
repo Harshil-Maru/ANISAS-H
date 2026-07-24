@@ -245,6 +245,7 @@ class ReconService:
                 max_hosts_per_subnet=max_hosts,
                 include_unreachable=False,
                 asn_meta=asn_data,
+                target_ip=target_ip,
             )
             discovery_duration_s = time.monotonic() - t_disc_start
             _update_session(session, ReconStatus.RUNNING, stage_done="host_discovery")

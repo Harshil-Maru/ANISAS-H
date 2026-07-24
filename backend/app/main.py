@@ -11,6 +11,10 @@ Architecture:
 """
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+import os
+
 from app.core.config import settings
 from app.core.logger import get_logger
 from app.api.v1.asn import router as asn_router
@@ -31,12 +35,27 @@ app = FastAPI(
     openapi_url="/openapi.json",
 )
 
+# ── Enable CORS for frontend dashboard ─────────────────────────────────────────
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # ── Register module routers ───────────────────────────────────────────────────
 app.include_router(asn_router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_router, prefix=settings.API_V1_PREFIX)
 app.include_router(scan_router, prefix=settings.API_V1_PREFIX)
 app.include_router(iot_router, prefix=settings.API_V1_PREFIX)
 app.include_router(wireless_router, prefix=settings.API_V1_PREFIX)
+
+# ── Mount Frontend Static Dashboard ───────────────────────────────────────────
+frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend"))
+if os.path.exists(frontend_dir):
+    app.mount("/dashboard", StaticFiles(directory=frontend_dir, html=True), name="dashboard")
+    app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
 
 
 # ── Health check ─────────────────────────────────────────────────────────────
