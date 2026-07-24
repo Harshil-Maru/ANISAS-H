@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field
 
 from app.modules.asn.models import ASNData
 from app.modules.recon.models import ReconReport, ScanProfile
+from app.modules.iot.models import PortDiscoveryResult
+from app.modules.wireless.models import WirelessFullScanResult
 from app.modules.ai.models import NetworkAIAnalysisData
 
 
@@ -51,8 +53,8 @@ class UnifiedScanReport(BaseModel):
     asn_data: Optional[ASNData] = Field(None, description="Module 1: ASN & ISP intelligence database lookup results.")
     recon_report: Optional[ReconReport] = Field(None, description="Module 2: Host discovery, port scanning, & device fingerprinting.")
     module3_data: Optional[Any] = Field(None, description="Module 3: Security Perimeter Detection & Evasion Analysis placeholder.")
-    module4_data: Optional[Any] = Field(None, description="Module 4: Surveillance & IoT Device Fingerprinting placeholder.")
-    module5_data: Optional[Any] = Field(None, description="Module 5: Wireless Network Intelligence & MAC Analysis placeholder.")
+    module4_data: Optional[PortDiscoveryResult] = Field(None, description="Module 4: Surveillance & IoT Device Fingerprinting engine results.")
+    module5_data: Optional[WirelessFullScanResult] = Field(None, description="Module 5: Wireless Network Intelligence & MAC Analysis engine results.")
     ai_analysis: Optional[NetworkAIAnalysisData] = Field(None, description="Module 6: AI/ML anomaly detection, classification, & LLM summary.")
 
     # Execution metadata

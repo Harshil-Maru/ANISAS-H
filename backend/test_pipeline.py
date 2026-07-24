@@ -53,6 +53,18 @@ def main():
             print(f"  Topology Nodes:    {report.recon_report.topology.total_nodes if report.recon_report.topology else 0}")
             print(f"  Inferred VLANs:    {len(report.recon_report.vlans)}")
             
+        if report.module4_data:
+            print("\n[Module 4 - Surveillance & IoT Fingerprinting]")
+            print(f"  Scanned Port Count: {report.module4_data.scanned_port_count}")
+            print(f"  Open Port Count:    {len(report.module4_data.open_ports)}")
+            print(f"  Network Risk:       {report.module4_data.network_risk}")
+            
+        if report.module5_data:
+            print("\n[Module 5 - Wireless Network Intelligence]")
+            print(f"  Access Points:      {len(report.module5_data.access_points.access_points)}")
+            print(f"  Passive Clients:    {len(report.module5_data.clients.clients)}")
+            print(f"  Security Posture:   {report.module5_data.report.risk.level if report.module5_data.report else 'N/A'}")
+
         if report.ai_analysis:
             print("\n[Module 6 - AI/ML Analysis]")
             print(f"  Devices Analyzed:  {report.ai_analysis.devices_analyzed}")

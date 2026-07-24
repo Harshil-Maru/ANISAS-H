@@ -81,6 +81,22 @@ class Settings:
         },
     }
 
+    # ── Module 4: Surveillance & IoT Fingerprinting ───────────────────────────
+    IOT_CONNECT_TIMEOUT_SECONDS: float = float(os.getenv("IOT_CONNECT_TIMEOUT_SECONDS", "1.0"))
+    IOT_SCAN_WORKERS: int = int(os.getenv("IOT_SCAN_WORKERS", "32"))
+    IOT_BANNER_TIMEOUT_SECONDS: float = float(os.getenv("IOT_BANNER_TIMEOUT_SECONDS", "1.5"))
+    IOT_BANNER_MAX_BYTES: int = int(os.getenv("IOT_BANNER_MAX_BYTES", "1024"))
+    IOT_RTSP_TIMEOUT_SECONDS: float = float(os.getenv("IOT_RTSP_TIMEOUT_SECONDS", "1.5"))
+    IOT_RTSP_MAX_BYTES: int = int(os.getenv("IOT_RTSP_MAX_BYTES", "1024"))
+    IOT_TLS_TIMEOUT_SECONDS: float = float(os.getenv("IOT_TLS_TIMEOUT_SECONDS", "2.0"))
+    IOT_HTTP_TIMEOUT_SECONDS: float = float(os.getenv("IOT_HTTP_TIMEOUT_SECONDS", "2.0"))
+    IOT_HTTP_MAX_BYTES: int = int(os.getenv("IOT_HTTP_MAX_BYTES", "16384"))
+    IOT_CACHE_TTL_SECONDS: int = int(os.getenv("IOT_CACHE_TTL_SECONDS", "600"))
+    IOT_VENDOR_MIN_CONFIDENCE: int = int(os.getenv("IOT_VENDOR_MIN_CONFIDENCE", "50"))
+    IOT_DEVICE_MIN_CONFIDENCE: int = int(os.getenv("IOT_DEVICE_MIN_CONFIDENCE", "50"))
+    IOT_CVE_MAX_RESULTS: int = int(os.getenv("IOT_CVE_MAX_RESULTS", "10"))
+    NVD_API_KEY: str | None = os.getenv("NVD_API_KEY") or None
+
     # ── API Prefixes ──────────────────────────────────────────────────────────
     API_V1_PREFIX: str = "/api/v1"
 

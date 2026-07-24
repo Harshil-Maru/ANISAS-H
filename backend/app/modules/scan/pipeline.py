@@ -14,6 +14,9 @@ import datetime
 from app.core.logger import get_logger
 from app.modules.asn.service import get_asn_information
 from app.modules.recon.service import get_recon_service
+from app.modules.iot.service import get_iot_service
+from app.modules.wireless.service import get_wireless_service
+from app.modules.wireless.models import WirelessFullScanRequest
 from app.modules.ai.service import run_ai_analysis
 from app.modules.ai.models import DeviceTelemetry, AIAnalysisRequest
 from app.modules.scan.models import UnifiedScanReport, ScanRequest
@@ -31,8 +34,8 @@ class PipelineContext:
         self.asn_data = None
         self.recon_report = None
         self.module3_data = None  # Placeholder for future perimeter detection
-        self.module4_data = None  # Placeholder for future IoT fingerprinting
-        self.module5_data = None  # Placeholder for future wireless MAC analysis
+        self.module4_data = None  # Module 4: Surveillance & IoT Device Fingerprinting
+        self.module5_data = None  # Module 5: Wireless Network Intelligence & MAC Analysis
         self.ai_analysis = None
 
         self.stages_completed: List[str] = []
@@ -87,6 +90,36 @@ class ReconStage(PipelineStage):
             asn_data=asn_dict,
             profile=context.profile
         )
+        context.stages_completed.append(self.name)
+
+
+class IoTStage(PipelineStage):
+    """Stage 4: Surveillance & IoT Device Fingerprinting Engine."""
+
+    @property
+    def name(self) -> str:
+        return "iot_fingerprint"
+
+    def execute(self, context: PipelineContext) -> None:
+        logger.info("Pipeline Stage: Running IoT/Surveillance device fingerprinting for %s", context.target_ip)
+        iot_service = get_iot_service()
+        # Runs Module 4 port discovery and IoT signature enrichment on target IP
+        context.module4_data = iot_service.discover_ports(target=context.target_ip)
+        context.stages_completed.append(self.name)
+
+
+class WirelessStage(PipelineStage):
+    """Stage 5: Wireless Network Intelligence & MAC Analysis Engine."""
+
+    @property
+    def name(self) -> str:
+        return "wireless_intelligence"
+
+    def execute(self, context: PipelineContext) -> None:
+        logger.info("Pipeline Stage: Running Wireless intelligence and MAC analysis for %s", context.target_ip)
+        wireless_service = get_wireless_service()
+        # Runs Module 5 full wireless scan
+        context.module5_data = wireless_service.run_full_scan(WirelessFullScanRequest())
         context.stages_completed.append(self.name)
 
 
@@ -182,12 +215,12 @@ class ScanPipeline:
     """Orchestrates the execution of all registered scanning pipeline stages."""
 
     def __init__(self) -> None:
-        # Extensible stages list.
-        # Future modules (3, 4, 5) can be inserted directly in order.
+        # Complete stage execution sequence: Modules 1 -> 2 -> 4 -> 5 -> 6
         self.stages: List[PipelineStage] = [
             ASNStage(),
             ReconStage(),
-            # Module 3, 4, 5 will go here
+            IoTStage(),
+            WirelessStage(),
             AIStage(),
         ]
 

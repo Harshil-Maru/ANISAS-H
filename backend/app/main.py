@@ -16,6 +16,8 @@ from app.core.logger import get_logger
 from app.api.v1.asn import router as asn_router
 from app.api.v1.ai import router as ai_router
 from app.api.v1.scan import router as scan_router
+from app.api.v1.iot import router as iot_router
+from app.api.v1.wireless import router as wireless_router
 
 logger = get_logger(__name__)
 
@@ -33,13 +35,8 @@ app = FastAPI(
 app.include_router(asn_router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_router, prefix=settings.API_V1_PREFIX)
 app.include_router(scan_router, prefix=settings.API_V1_PREFIX)
-
-# Future modules registered here — no changes to existing routes needed:
-# app.include_router(network_recon_router, prefix=settings.API_V1_PREFIX)
-# app.include_router(security_router,      prefix=settings.API_V1_PREFIX)
-# app.include_router(iot_router,           prefix=settings.API_V1_PREFIX)
-# app.include_router(wireless_router,      prefix=settings.API_V1_PREFIX)
-# app.include_router(ai_router,            prefix=settings.API_V1_PREFIX)
+app.include_router(iot_router, prefix=settings.API_V1_PREFIX)
+app.include_router(wireless_router, prefix=settings.API_V1_PREFIX)
 
 
 # ── Health check ─────────────────────────────────────────────────────────────
