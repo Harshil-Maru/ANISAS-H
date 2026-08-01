@@ -47,12 +47,10 @@ class PortDiscoveryEngineTests(unittest.TestCase):
         self.assertEqual(result.observations[0].error, "OSError")
         self.assertNotIn("sensitive", result.model_dump_json())
 
-    def test_rejects_ipv6_and_hostnames(self) -> None:
+    def test_rejects_hostnames(self) -> None:
         engine = PortDiscoveryEngine()
         with self.assertRaises(InvalidTargetError):
             engine.scan("example.com", [80])
-        with self.assertRaises(InvalidTargetError):
-            engine.scan("::1", [80])
 
     def test_rejects_invalid_configuration_and_ports(self) -> None:
         with self.assertRaises(PortScanConfigurationError):

@@ -36,29 +36,42 @@ class CVEIntelligenceClient:
         model: str,
         firmware: str,
     ) -> CVEIntelligenceResult:
-        """Return candidates without claiming affected status."""
+        """Return candidates using CPE 2.3 matching or keyword fallback."""
         if vendor == "Unknown":
             return CVEIntelligenceResult(
                 lookup_attempted=False,
                 source_available=True,
             )
 
-        identity = [vendor]
-        match_quality = "vendor-only"
+        v_clean = vendor.lower().replace(" ", "_")
+        m_clean = model.lower().replace(" ", "_") if model != "Unknown" else "*"
+        fw_clean = firmware.lower().replace(" ", "_") if firmware != "Unknown" else "*"
+
+        cpe_query = f"cpe:2.3:h:{v_clean}:{m_clean}:{fw_clean}:*:*:*:*:*:*:*"
+        match_quality = "firmware" if firmware != "Unknown" else ("model" if model != "Unknown" else "vendor-only")
+
+        # Try CPE-based lookup first
+        payload = None
         if model != "Unknown":
-            identity.append(model)
-            match_quality = "model"
-        if firmware != "Unknown":
-            identity.append(firmware)
-            match_quality = "firmware"
-        query = " ".join(identity)
-        payload = self._http.get(
-            NVD_CVE_API,
-            params={
-                "keywordSearch": query,
-                "resultsPerPage": self._max_results,
-            },
-        )
+            payload = self._http.get(
+                NVD_CVE_API,
+                params={
+                    "cpeName": cpe_query,
+                    "resultsPerPage": self._max_results,
+                },
+            )
+
+        # Fallback to keywordSearch if CPE query yields no results
+        query = cpe_query if payload and payload.get("vulnerabilities") else f"{vendor} {model if model != 'Unknown' else ''}".strip()
+        if payload is None or not payload.get("vulnerabilities"):
+            payload = self._http.get(
+                NVD_CVE_API,
+                params={
+                    "keywordSearch": query,
+                    "resultsPerPage": self._max_results,
+                },
+            )
+
         if payload is None:
             return CVEIntelligenceResult(
                 lookup_attempted=True,

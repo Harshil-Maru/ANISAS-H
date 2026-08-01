@@ -8,9 +8,11 @@ Allows future stages (Modules 3, 4, 5) to be registered seamlessly.
 
 import time
 from abc import ABC, abstractmethod
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional
 import datetime
 
+from app.core.config import settings
 from app.core.logger import get_logger
 from app.modules.asn.service import get_asn_information
 from app.modules.recon.service import get_recon_service
@@ -30,6 +32,7 @@ class PipelineContext:
     def __init__(self, target_ip: str, profile: str = "standard", use_llm: bool = True):
         self.target_ip = target_ip
         self.profile = profile
+        self.profile_config = settings.RECON_PROFILES.get(profile, settings.RECON_PROFILES.get("standard", {}))
         self.use_llm = use_llm
         self.asn_data = None
         self.recon_report = None
@@ -79,7 +82,7 @@ class ReconStage(PipelineStage):
         return "network_recon"
 
     def execute(self, context: PipelineContext) -> None:
-        logger.info("Pipeline Stage: Running network reconnaissance for %s", context.target_ip)
+        logger.info("Pipeline Stage: Running network reconnaissance for %s (profile=%s)", context.target_ip, context.profile)
         if not context.asn_data:
             raise ValueError("ASN data is required to run network reconnaissance.")
 
@@ -103,8 +106,35 @@ class IoTStage(PipelineStage):
     def execute(self, context: PipelineContext) -> None:
         logger.info("Pipeline Stage: Running IoT/Surveillance device fingerprinting for %s", context.target_ip)
         iot_service = get_iot_service()
+        iot_ports = context.profile_config.get("iot_ports")
+        
         # Runs Module 4 port discovery and IoT signature enrichment on target IP
-        context.module4_data = iot_service.discover_ports(target=context.target_ip)
+        context.module4_data = iot_service.discover_ports(target=context.target_ip, ports=iot_ports)
+        
+        # Concurrently run IoT fingerprinting on all reachable hosts discovered by Recon
+        if context.recon_report and context.recon_report.hosts:
+            secondary_hosts = [
+                host for host in context.recon_report.hosts
+                if host.ip != context.target_ip and host.is_reachable
+            ]
+            if secondary_hosts:
+                max_workers = settings.IOT_PIPELINE_MAX_WORKERS
+                logger.info(
+                    "IoTStage: fingerprinting %d secondary hosts (workers=%d)",
+                    len(secondary_hosts), max_workers,
+                )
+
+                def _fingerprint_host(host):
+                    try:
+                        iot_service.discover_ports(target=host.ip, ports=iot_ports)
+                    except Exception as exc:
+                        logger.warning("IoTStage: Fingerprint skipped for host %s — %s", host.ip, exc)
+
+                with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                    futures = {executor.submit(_fingerprint_host, h): h for h in secondary_hosts}
+                    for future in as_completed(futures):
+                        future.result()  # exceptions already handled inside _fingerprint_host
+
         context.stages_completed.append(self.name)
 
 
@@ -118,8 +148,9 @@ class WirelessStage(PipelineStage):
     def execute(self, context: PipelineContext) -> None:
         logger.info("Pipeline Stage: Running Wireless intelligence and MAC analysis for %s", context.target_ip)
         wireless_service = get_wireless_service()
-        # Fast non-blocking wireless analysis without hardware rescan delay
-        context.module5_data = wireless_service.run_full_scan(WirelessFullScanRequest(rescan=False))
+        rescan_mode = context.profile_config.get("wireless_rescan", False)
+        # Wireless analysis with profile-configured rescan flag
+        context.module5_data = wireless_service.run_full_scan(WirelessFullScanRequest(rescan=rescan_mode))
         context.stages_completed.append(self.name)
 
 

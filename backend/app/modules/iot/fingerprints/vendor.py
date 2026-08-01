@@ -14,6 +14,7 @@ from app.modules.iot.fingerprints.signatures import (
 from app.modules.iot.models import (
     BannerDiscoveryResult,
     HTTPFingerprintResult,
+    MACDetectionResult,
     PortDiscoveryResult,
     RTSPDetectionResult,
     TLSFingerprintResult,
@@ -42,6 +43,7 @@ class VendorFingerprintEngine:
         http: HTTPFingerprintResult,
         tls: TLSFingerprintResult,
         rtsp: RTSPDetectionResult | None = None,
+        mac: MACDetectionResult | None = None,
     ) -> VendorDetectionResult:
         """Score vendor candidates without inventing missing evidence."""
         scores: dict[str, int] = defaultdict(int)
@@ -123,6 +125,16 @@ class VendorFingerprintEngine:
                     40,
                     f"RTSP response on port {item.port} matched {vendor}",
                 )
+
+        if mac and mac.oui_vendor:
+            self._add(
+                scores,
+                evidence,
+                mac.oui_vendor,
+                45,
+                f"MAC OUI prefix matched vendor {mac.oui_vendor}",
+            )
+
 
         ranked = sorted(
             scores.items(),

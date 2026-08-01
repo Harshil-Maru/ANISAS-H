@@ -556,6 +556,7 @@ def fingerprint_hosts(
     hosts: List[Host],
     max_workers: Optional[int] = None,
     port_timeout: float = settings.RECON_PORT_TIMEOUT_S,
+    ports: Optional[List[int]] = None,
 ) -> Tuple[List[Device], Dict[str, List[Port]], Dict[str, List[Service]]]:
     """
     Run port scanning + fingerprinting for every reachable host in parallel.
@@ -564,6 +565,7 @@ def fingerprint_hosts(
         hosts:       Reachable ``Host`` models from discovery.
         max_workers: Thread pool concurrency limit.
         port_timeout: Per-port timeout.
+        ports:        Optional explicit list of TCP port numbers to scan.
 
     Returns:
         Tuple ``(devices, ports_map, services_map)`` where:
@@ -587,6 +589,7 @@ def fingerprint_hosts(
     def _process_single_host(host: Host) -> Tuple[str, Device, List[Port], List[Service]]:
         port_results, banners = scan_ports(
             host,
+            ports=ports,
             max_workers=5,
             port_timeout=port_timeout,
         )

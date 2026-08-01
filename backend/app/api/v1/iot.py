@@ -9,6 +9,7 @@ from app.modules.iot.exceptions import (
     PortDiscoveryError,
     PortScanConfigurationError,
 )
+from app.modules.iot.batch import BatchScanRequest
 from app.modules.iot.models import (
     IoTHTTPFingerprintResponse,
     IoTPortDiscoveryRequest,
@@ -50,7 +51,9 @@ def fingerprint_iot_http(
 ) -> IoTHTTPFingerprintResponse:
     """Execute the Module 4 HTTP pipeline through the service layer."""
     try:
-        result = service.fingerprint_http(request.ip, request.ports)
+        result = service.fingerprint_http(
+            request.ip, request.ports, request.mac_address
+        )
     except (InvalidTargetError, PortScanConfigurationError) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -75,6 +78,41 @@ def fingerprint_iot_http(
             scan_mode="active-bounded",
         ),
     )
+
+
+@router.post(
+    "/fingerprint/batch",
+    summary="Batch or subnet IoT fingerprinting scan",
+)
+def fingerprint_iot_batch(request: BatchScanRequest):
+    """Execute concurrent fingerprinting scans over a target list or CIDR subnet."""
+    from app.modules.iot.batch import BatchScanEngine
+    batch_engine = BatchScanEngine()
+
+    try:
+        if request.subnet:
+            result = batch_engine.scan_subnet(
+                request.subnet,
+                ports=request.ports,
+                max_workers=request.max_workers,
+            )
+        else:
+            result = batch_engine.scan_batch(
+                request.targets,
+                ports=request.ports,
+                max_workers=request.max_workers,
+            )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+
+    return {
+        "success": True,
+        "message": f"Batch scan completed ({result.completed}/{result.total_targets} succeeded)",
+        "data": result,
+    }
 
 
 @router.post(
@@ -160,3 +198,32 @@ def _fingerprint_confidence(result) -> float:
         result.risk.assessment_confidence,
     )
     return round(sum(values) / (len(values) * 100), 3)
+
+
+@router.get("/scans/history/{target}", summary="Get scan history for a target IP")
+def get_scan_history(target: str, limit: int = 10):
+    """Retrieve persistent historical scan records for a given target."""
+    from app.database.scan_store import scan_store
+    return {
+        "success": True,
+        "target": target,
+        "history": scan_store.get_scan_history(target, limit=limit),
+    }
+
+
+@router.get("/scans/latest/{target}", summary="Get latest scan for a target IP")
+def get_latest_scan(target: str):
+    """Retrieve the most recent saved scan result for a given target."""
+    from app.database.scan_store import scan_store
+    latest = scan_store.get_latest_scan(target)
+    if not latest:
+        raise HTTPException(
+            status_code=status.HTTP_444_RESPONSE_HEADER_NOT_SET if hasattr(status, "HTTP_444") else 404,
+            detail=f"No scan history found for target {target}",
+        )
+    return {
+        "success": True,
+        "target": target,
+        "data": latest,
+    }
+

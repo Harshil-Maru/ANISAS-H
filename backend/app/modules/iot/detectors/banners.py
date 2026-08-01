@@ -40,16 +40,42 @@ class BannerCollectorConfig:
             )
 
 
+# Port-specific probe payloads to elicit banners from quiet services.
+_ACTIVE_PROBES: dict[int, bytes] = {
+    22: b"SSH-2.0-ANISAS_Scanner\r\n",
+    25: b"EHLO anisas.local\r\n",
+    21: b"\r\n",
+    110: b"\r\n",
+    143: b"A1 CAPABILITY\r\n",
+    587: b"EHLO anisas.local\r\n",
+}
+
+
 def _receive_banner(
     target: str,
     port: int,
     timeout: float,
     max_bytes: int,
 ) -> bytes:
-    """Connect to an IPv4 TCP service and passively read its initial banner."""
+    """Connect to an IPv4 TCP service and read banner with active probe fallback."""
     with socket.create_connection((target, port), timeout=timeout) as connection:
         connection.settimeout(timeout)
-        return connection.recv(max_bytes + 1)
+        try:
+            # Try passive receive first (non-intrusive)
+            data = connection.recv(max_bytes + 1)
+            if data:
+                return data
+        except (TimeoutError, socket.timeout, OSError):
+            pass
+
+        # Fallback to active probe payload if passive read gave nothing
+        probe = _ACTIVE_PROBES.get(port, b"\r\n")
+        try:
+            connection.sendall(probe)
+            return connection.recv(max_bytes + 1)
+        except OSError:
+            return b""
+
 
 
 class BannerFingerprintEngine:

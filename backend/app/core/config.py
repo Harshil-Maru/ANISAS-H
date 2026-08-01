@@ -66,18 +66,27 @@ class Settings:
             "host_timeout_s": 0.2,
             "port_timeout_s": 0.1,
             "max_hosts_per_subnet": 16,
+            "ports": "80,443",
+            "iot_ports": [80, 443, 554, 8080],
+            "wireless_rescan": False,
         },
         "standard": {
-            "max_workers": 20,
+            "max_workers": 30,
             "host_timeout_s": 0.3,
             "port_timeout_s": 0.15,
-            "max_hosts_per_subnet": 16,
+            "max_hosts_per_subnet": 64,
+            "ports": "22,80,443,554,631,9100,8080",
+            "iot_ports": None,
+            "wireless_rescan": False,
         },
         "comprehensive": {
-            "max_workers": 25,
-            "host_timeout_s": 0.4,
-            "port_timeout_s": 0.2,
-            "max_hosts_per_subnet": 32,
+            "max_workers": 50,
+            "host_timeout_s": 0.5,
+            "port_timeout_s": 0.25,
+            "max_hosts_per_subnet": 256,
+            "ports": "21,22,23,25,53,80,110,135,139,143,443,445,554,631,993,995,1433,1521,3306,3389,5432,5900,6379,8000,8080,8443,9100,27017,37777",
+            "iot_ports": None,
+            "wireless_rescan": True,
         },
     }
 
@@ -95,6 +104,7 @@ class Settings:
     IOT_VENDOR_MIN_CONFIDENCE: int = int(os.getenv("IOT_VENDOR_MIN_CONFIDENCE", "50"))
     IOT_DEVICE_MIN_CONFIDENCE: int = int(os.getenv("IOT_DEVICE_MIN_CONFIDENCE", "50"))
     IOT_CVE_MAX_RESULTS: int = int(os.getenv("IOT_CVE_MAX_RESULTS", "10"))
+    IOT_PIPELINE_MAX_WORKERS: int = int(os.getenv("IOT_PIPELINE_MAX_WORKERS", "8"))
     NVD_API_KEY: str | None = os.getenv("NVD_API_KEY") or None
 
     # ── API Prefixes ──────────────────────────────────────────────────────────

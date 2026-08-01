@@ -181,6 +181,7 @@ class IoTFingerprintingService:
         self,
         target: str,
         ports: Iterable[int] | None = None,
+        mac_address: str | None = None,
     ) -> HTTPFingerprintScanResult:
         """Execute the integrated port-discovery and HTTP pipeline."""
         normalized_ports = tuple(ports) if ports is not None else None
@@ -190,8 +191,21 @@ class IoTFingerprintingService:
         result = self._engine.fingerprint_http(
             target=target,
             ports=normalized_ports,
+            mac_address=mac_address,
         )
         self._scan_cache.set(target, normalized_ports, result)
+        try:
+            from app.database.scan_store import scan_store
+            scan_store.save_scan(
+                target=target,
+                result_data=result.model_dump(mode="json"),
+                scan_type="iot",
+                risk_score=result.risk.score,
+                risk_level=result.risk.level,
+                duration_ms=result.duration_ms,
+            )
+        except Exception:
+            pass
         return result
 
 

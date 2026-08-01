@@ -9,16 +9,20 @@ from app.modules.iot.exceptions import (
 )
 
 
-def validate_ipv4(target: str) -> IPv4Address:
-    """Return a canonical IPv4 address without resolving hostnames."""
-    try:
-        parsed = ip_address(target.strip())
-    except (AttributeError, ValueError) as exc:
-        raise InvalidTargetError("Target must be a valid IPv4 address") from exc
+from ipaddress import IPv4Address, IPv6Address, ip_address
 
-    if not isinstance(parsed, IPv4Address):
-        raise InvalidTargetError("Module 4 Version 1 accepts IPv4 addresses only")
-    return parsed
+
+def validate_ip(target: str) -> IPv4Address | IPv6Address:
+    """Return a canonical IPv4 or IPv6 address without resolving hostnames."""
+    try:
+        return ip_address(target.strip())
+    except (AttributeError, ValueError) as exc:
+        raise InvalidTargetError("Target must be a valid IPv4 or IPv6 address") from exc
+
+
+def validate_ipv4(target: str) -> IPv4Address | IPv6Address:
+    """Legacy alias: accepts valid IPv4 and IPv6 addresses."""
+    return validate_ip(target)
 
 
 def normalize_ports(ports: Iterable[int]) -> tuple[int, ...]:

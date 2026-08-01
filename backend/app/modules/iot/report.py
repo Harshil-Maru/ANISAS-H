@@ -1,5 +1,4 @@
-"""Inventory report generation for the integrated Module 4 pipeline."""
-
+from app.modules.iot.fingerprints.eol_database import lookup_lifecycle
 from app.modules.iot.models import (
     BannerDiscoveryResult,
     CVEIntelligenceResult,
@@ -7,6 +6,7 @@ from app.modules.iot.models import (
     DeviceInventoryReport,
     FirmwareDetectionResult,
     HTTPFingerprintResult,
+    MACDetectionResult,
     ONVIFDetectionResult,
     PortDiscoveryResult,
     RiskAssessmentResult,
@@ -35,6 +35,7 @@ class InventoryReportEngine:
         cves: CVEIntelligenceResult,
         risk: RiskAssessmentResult,
         summary: SecuritySummaryResult,
+        mac: MACDetectionResult | None = None,
     ) -> DeviceInventoryReport:
         """Produce the single-device inventory record returned by the API."""
         titles = tuple(
@@ -64,6 +65,9 @@ class InventoryReportEngine:
             ),
             None,
         )
+        lifecycle = lookup_lifecycle(vendor.vendor, firmware.model)
+        eol_status = lifecycle["status"] if lifecycle else "unknown"
+
         return DeviceInventoryReport(
             target=ports.target,
             device_detected=bool(ports.open_ports),
@@ -75,6 +79,8 @@ class InventoryReportEngine:
             product=firmware.model,
             model=firmware.model,
             firmware=firmware.firmware,
+            end_of_life_status=eol_status,
+            end_of_support_status=eol_status,
             device_capabilities=service_names,
             supported_protocols=service_names,
             open_ports=ports.open_ports,
@@ -83,7 +89,7 @@ class InventoryReportEngine:
             http_server=http_server,
             http_title=titles[0] if titles else None,
             banner=banner,
-            mac_vendor=None,
+            mac_vendor=mac.oui_vendor if mac else None,
             server_products=products,
             onvif_status=onvif.status,
             rtsp_detected=any(item.detected for item in rtsp.observations),

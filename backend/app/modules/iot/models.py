@@ -87,11 +87,9 @@ class PortDiscoveryResult(BaseModel):
 
     @field_validator("target")
     @classmethod
-    def target_must_be_ipv4(cls, value: str) -> str:
-        """Reject hostnames and IPv6 at the module boundary."""
+    def target_must_be_valid_ip(cls, value: str) -> str:
+        """Reject hostnames at the module boundary."""
         parsed = ip_address(value)
-        if not isinstance(parsed, IPv4Address):
-            raise ValueError("Module 4 Version 1 accepts IPv4 addresses only")
         return str(parsed)
 
 
@@ -259,6 +257,106 @@ class VendorDetectionResult(BaseModel):
     alternative_vendors: tuple[VendorAlternative, ...] = ()
     detection_method: str = "Signature Matching"
     source: str = "vendor-correlation-engine"
+
+
+class MACDetectionResult(BaseModel):
+    """MAC address OUI vendor detection result."""
+
+    model_config = ConfigDict(frozen=True)
+
+    mac_address: str | None = None
+    oui_vendor: str | None = None
+    confidence: int = Field(default=0, ge=0, le=100)
+    evidence: tuple[str, ...] = ()
+    detection_method: str = "OUI Database Lookup"
+    source: str = "mac-detection-engine"
+
+
+class SNMPDetectionResult(BaseModel):
+    """SNMP query detection result."""
+
+    model_config = ConfigDict(frozen=True)
+
+    detected: bool = False
+    community_accessible: bool = False
+    system_description: str | None = None
+    latency_ms: float | None = None
+    error: str | None = None
+    evidence: tuple[str, ...] = ()
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    detection_method: str = "SNMP BER Probe"
+    source: str = "snmp-detection-engine"
+
+
+class UPnPDetectionResult(BaseModel):
+    """UPnP device description detection result."""
+
+    model_config = ConfigDict(frozen=True)
+
+    detected: bool = False
+    location_url: str | None = None
+    friendly_name: str | None = None
+    manufacturer: str | None = None
+    model_name: str | None = None
+    model_number: str | None = None
+    serial_number: str | None = None
+    device_type: str | None = None
+    error: str | None = None
+    evidence: tuple[str, ...] = ()
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    detection_method: str = "UPnP Device XML Fetch"
+    source: str = "upnp-detection-engine"
+
+
+class MDNSDetectionResult(BaseModel):
+    """mDNS service discovery detection result."""
+
+    model_config = ConfigDict(frozen=True)
+
+    detected: bool = False
+    discovered_services: tuple[str, ...] = ()
+    latency_ms: float | None = None
+    error: str | None = None
+    evidence: tuple[str, ...] = ()
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    detection_method: str = "mDNS Multicast Query"
+    source: str = "mdns-detection-engine"
+
+
+class MQTTDetectionResult(BaseModel):
+    """MQTT broker detection result."""
+
+    model_config = ConfigDict(frozen=True)
+
+    broker_detected: bool = False
+    authentication_required: bool = False
+    return_code: int | None = None
+    latency_ms: float | None = None
+    error: str | None = None
+    evidence: tuple[str, ...] = ()
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    detection_method: str = "MQTT CONNECT Probe"
+    source: str = "mqtt-detection-engine"
+
+
+class SSDPDetectionResult(BaseModel):
+    """SSDP discovery result."""
+
+    model_config = ConfigDict(frozen=True)
+
+    detected: bool = False
+    location: str | None = None
+    server: str | None = None
+    usn: str | None = None
+    st: str | None = None
+    latency_ms: float | None = None
+    error: str | None = None
+    evidence: tuple[str, ...] = ()
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    detection_method: str = "SSDP M-SEARCH Probe"
+    source: str = "ssdp-detection-engine"
+
+
 
 
 class RTSPObservation(BaseModel):
@@ -478,6 +576,20 @@ class DeviceInventoryReport(BaseModel):
     summary: str
 
 
+class DefaultCredentialResult(BaseModel):
+    """Passive default credential risk assessment result."""
+
+    model_config = ConfigDict(frozen=True)
+
+    status: str = "not_tested"
+    indicators: tuple[str, ...] = ()
+    risk_level: str = "Low"
+    recommendation: str | None = None
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    detection_method: str = "Passive Evidence Correlation"
+    source: str = "default-credential-detector"
+
+
 class HTTPFingerprintScanResult(BaseModel):
     """Integrated Module 4 network fingerprint pipeline result."""
 
@@ -498,6 +610,15 @@ class HTTPFingerprintScanResult(BaseModel):
     risk: RiskAssessmentResult
     summary: SecuritySummaryResult
     report: DeviceInventoryReport
+    mac: MACDetectionResult = Field(default_factory=MACDetectionResult)
+    snmp: SNMPDetectionResult = Field(default_factory=SNMPDetectionResult)
+    upnp: UPnPDetectionResult = Field(default_factory=UPnPDetectionResult)
+    mdns: MDNSDetectionResult = Field(default_factory=MDNSDetectionResult)
+    mqtt: MQTTDetectionResult = Field(default_factory=MQTTDetectionResult)
+    ssdp: SSDPDetectionResult = Field(default_factory=SSDPDetectionResult)
+    default_credentials: DefaultCredentialResult = Field(
+        default_factory=DefaultCredentialResult
+    )
     capabilities: dict[str, IoTCapabilityStatus] = Field(
         default_factory=dict
     )
@@ -515,6 +636,9 @@ class IoTPortDiscoveryRequest(BaseModel):
     """
 
     ip: str = Field(description="Single IPv4 address to scan.")
+    mac_address: str | None = Field(
+        default=None, description="Optional target MAC address for OUI fingerprinting."
+    )
     ports: list[int] | None = Field(
         default=None,
         description=(

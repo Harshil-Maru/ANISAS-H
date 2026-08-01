@@ -7,6 +7,7 @@ from ipaddress import ip_address
 from app.modules.iot.models import (
     CVEIntelligenceResult,
     HTTPFingerprintResult,
+    MQTTDetectionResult,
     ONVIFDetectionResult,
     ONVIFStatus,
     PortDiscoveryResult,
@@ -14,7 +15,9 @@ from app.modules.iot.models import (
     RiskAssessmentResult,
     RiskFactor,
     RTSPDetectionResult,
+    SNMPDetectionResult,
     TLSFingerprintResult,
+    UPnPDetectionResult,
     VendorDetectionResult,
 )
 
@@ -31,6 +34,9 @@ class RiskAssessmentEngine:
         vendor: VendorDetectionResult,
         onvif: ONVIFDetectionResult | None = None,
         cves: CVEIntelligenceResult | None = None,
+        snmp: SNMPDetectionResult | None = None,
+        mqtt: MQTTDetectionResult | None = None,
+        upnp: UPnPDetectionResult | None = None,
     ) -> RiskAssessmentResult:
         """Return a capped score, level, factors, and unique remediations."""
         factors: list[RiskFactor] = []
@@ -180,6 +186,37 @@ class RiskAssessmentEngine:
                 "TCP port 37777 is open",
                 "Restrict vendor management ports to a dedicated management VLAN.",
             )
+
+        if snmp and snmp.community_accessible:
+            self._add(
+                factors,
+                "SNMP default community string accessible",
+                "High",
+                25,
+                "SNMP responded to default 'public' community query",
+                "Change default SNMP community strings or disable SNMP v1/v2c.",
+            )
+
+        if mqtt and mqtt.broker_detected and not mqtt.authentication_required:
+            self._add(
+                factors,
+                "Unauthenticated MQTT broker exposed",
+                "High",
+                20,
+                "MQTT broker accepts connections without authentication",
+                "Require authentication and TLS encryption on the MQTT broker.",
+            )
+
+        if upnp and upnp.detected:
+            self._add(
+                factors,
+                "UPnP device description exposed",
+                "Medium",
+                10,
+                f"UPnP device description available at {upnp.location_url}",
+                "Disable UPnP on untrusted networks or restrict WAN exposure.",
+            )
+
 
         for record in cves.records if cves else ():
             if record.match_quality not in {"model", "firmware"}:

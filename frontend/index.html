@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANISAS — Unified Security Intelligence Dashboard</title>
+  <meta name="description" content="Autonomous Network Intelligence & Security Assessment System (ANISAS) — Single-Pane-of-Glass Cybersecurity Dashboard." />
+  <!-- Google Fonts & Vis.js Library -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Navigation Header -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>ANISAS <span class="badge-version">v1.0.0</span></h1>
+          <p>Autonomous Network Intelligence & Security Assessment System</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <div class="status-indicator">
+          <span class="status-dot online" id="backend-status-dot"></span>
+          <span class="status-label" id="backend-status-text">Backend API Connected</span>
+        </div>
+        
+        <button id="btn-export-pdf" class="btn btn-secondary" title="Export PDF Report" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+          Export PDF
+        </button>
+
+        <button id="btn-export-json" class="btn btn-secondary" title="Export Raw JSON" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export JSON
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      
+      <!-- 1. Scan Control Section -->
+      <section class="scan-control-panel card glassmorphism">
+        <form id="scan-form" class="scan-form">
+          <div class="input-group flex-2">
+            <label for="target-ip">Target IP / Network CIDR Subnet</label>
+            <div class="input-wrapper">
+              <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+              <input type="text" id="target-ip" placeholder="e.g. 192.168.1.1 or 192.168.1.0/24" value="192.168.1.1" required />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="target-mac">MAC Address (Optional)</label>
+            <div class="input-wrapper">
+              <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path></svg>
+              <input type="text" id="target-mac" placeholder="e.g. C0:56:E3:12:34:56" />
+            </div>
+          </div>
+
+          <div class="input-group profile-select">
+            <label for="scan-profile">Scan Profile</label>
+            <select id="scan-profile">
+              <option value="quick" selected>Quick (High Concurrency ~1-3m)</option>
+              <option value="standard">Standard (Balanced ~3-5m)</option>
+              <option value="comprehensive">Comprehensive (Deep Protocol & CVE)</option>
+            </select>
+          </div>
+
+          <div class="input-group checkbox-group">
+            <label class="toggle-switch">
+              <input type="checkbox" id="use-llm" checked />
+              <span class="slider"></span>
+            </label>
+            <span class="toggle-label">AI Threat Engine</span>
+          </div>
+
+          <button type="submit" id="btn-start-scan" class="btn btn-primary btn-glow">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            Start Scan
+          </button>
+
+          <button type="button" id="btn-view-history" class="btn btn-secondary" title="View Persistent Scan History">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            History
+          </button>
+        </form>
+      </section>
+
+      <!-- 2. Live Progress Panel -->
+      <section id="progress-section" class="progress-section card glassmorphism hidden">
+        <div class="progress-header">
+          <div class="progress-title">
+            <span class="pulse-ring"></span>
+            <h3>Scan Pipeline Execution Status: <span id="current-stage-name">Initializing Modules...</span></h3>
+          </div>
+          <span id="elapsed-timer" class="mono-timer">00:00s</span>
+        </div>
+
+        <div class="progress-bar-container">
+          <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+        </div>
+
+        <!-- Module Stage Stepper -->
+        <div class="stepper-container">
+          <div class="step-item" id="step-asn">
+            <div class="step-icon">01</div>
+            <div class="step-label">ASN Intelligence</div>
+          </div>
+          <div class="step-line"></div>
+          <div class="step-item" id="step-recon">
+            <div class="step-icon">02</div>
+            <div class="step-label">Network Recon</div>
+          </div>
+          <div class="step-line"></div>
+          <div class="step-item" id="step-iot">
+            <div class="step-icon">04</div>
+            <div class="step-label">Surveillance & IoT</div>
+          </div>
+          <div class="step-line"></div>
+          <div class="step-item" id="step-wireless">
+            <div class="step-icon">05</div>
+            <div class="step-label">Wireless Intelligence</div>
+          </div>
+          <div class="step-line"></div>
+          <div class="step-item" id="step-ai">
+            <div class="step-icon">06</div>
+            <div class="step-label">AI Anomaly Engine</div>
+          </div>
+        </div>
+
+        <!-- Live Terminal Log Stream -->
+        <div class="terminal-container">
+          <div class="terminal-header">
+            <span>LIVE TELEMETRY LOG STREAM</span>
+            <span class="terminal-badge">STDOUT</span>
+          </div>
+          <div id="terminal-log" class="terminal-log">
+            <div class="log-entry info">[SYSTEM] ANISAS Scan Pipeline ready. Awaiting user target IP.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. KPI Metrics Dashboard Bar -->
+      <section id="kpi-section" class="kpi-grid hidden">
+        <div class="kpi-card card glassmorphism">
+          <div class="kpi-icon icon-cyan">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Discovered Assets</span>
+            <h2 id="kpi-hosts" class="kpi-value">0</h2>
+          </div>
+        </div>
+
+        <div class="kpi-card card glassmorphism">
+          <div class="kpi-icon icon-blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Topology Nodes</span>
+            <h2 id="kpi-nodes" class="kpi-value">0</h2>
+          </div>
+        </div>
+
+        <div class="kpi-card card glassmorphism">
+          <div class="kpi-icon icon-purple">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">IoT & Surveillance</span>
+            <h2 id="kpi-iot" class="kpi-value">0</h2>
+          </div>
+        </div>
+
+        <div class="kpi-card card glassmorphism">
+          <div class="kpi-icon icon-orange">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Wireless APs</span>
+            <h2 id="kpi-wireless" class="kpi-value">0</h2>
+          </div>
+        </div>
+
+        <div class="kpi-card card glassmorphism">
+          <div class="kpi-icon icon-teal">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="15" x2="23" y2="15"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="15" x2="4" y2="15"></line></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Open Ports</span>
+            <h2 id="kpi-ports" class="kpi-value">0</h2>
+          </div>
+        </div>
+
+        <div class="kpi-card card glassmorphism">
+          <div class="kpi-icon icon-red">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Anomalous Devices</span>
+            <h2 id="kpi-anomalies" class="kpi-value">0</h2>
+          </div>
+        </div>
+
+        <div class="kpi-card card glassmorphism">
+          <div class="kpi-icon icon-emerald">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Primary Risk Score</span>
+            <h2 id="kpi-risk" class="kpi-value">LOW</h2>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Interactive Topology Graph & Details Grid -->
+      <div id="results-layout" class="results-layout hidden">
+        
+        <!-- Left: Interactive Topology Graph Area -->
+        <section class="topology-panel card glassmorphism">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+              <h3>Interactive Network Topology Graph</h3>
+            </div>
+            
+            <div class="topology-controls">
+              <button id="btn-perimeter-toggle" class="btn btn-sm btn-outline active">
+                <span class="dot-active"></span> Security Perimeter Overlay
+              </button>
+              <button id="btn-fit-graph" class="btn btn-sm btn-secondary">Fit Graph</button>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="graph-legend">
+            <span class="legend-item"><span class="color-box bg-purple"></span> Camera / IoT</span>
+            <span class="legend-item"><span class="color-box bg-cyan"></span> Web Server</span>
+            <span class="legend-item"><span class="color-box bg-emerald"></span> Linux Server</span>
+            <span class="legend-item"><span class="color-box bg-orange"></span> Network Gateway</span>
+            <span class="legend-item"><span class="color-box bg-red"></span> Anomalous Host</span>
+            <span class="legend-item"><span class="color-box bg-slate"></span> Workstation / Other</span>
+          </div>
+
+          <!-- Vis.js Canvas Container -->
+          <div id="topology-canvas" class="topology-canvas"></div>
+        </section>
+
+        <!-- Right: AI Executive Summary & Findings -->
+        <section class="summary-panel card glassmorphism">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+              <h3>Module 06 — AI Intelligence Core Report</h3>
+            </div>
+          </div>
+
+          <div id="ai-report-body" class="ai-report-body">
+            <div class="placeholder-text">Run a scan to generate AI natural language summary and threat assessment.</div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- 5. Device Detail Drill-Down Modal -->
+    <div id="device-modal" class="modal-backdrop hidden">
+      <div class="modal-card card glassmorphism">
+        <div class="modal-header">
+          <div class="modal-title">
+            <span id="modal-device-icon" class="device-badge">IP</span>
+            <div>
+              <h3 id="modal-device-ip">103.21.59.169</h3>
+              <p id="modal-device-role" class="sub-text">Generic Web Server</p>
+            </div>
+          </div>
+          <button id="btn-close-modal" class="btn-close">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="details-grid">
+            <div class="detail-item">
+              <span class="detail-label">MAC Address &amp; OUI</span>
+              <span id="modal-mac" class="mono-val">C0:56:E3:12:34:56 (Hikvision)</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Vendor &amp; Model</span>
+              <span id="modal-vendor" class="val">Hikvision DS-2CD2032</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Firmware Version</span>
+              <span id="modal-firmware" class="val">V5.7.23 build 230413</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Default Credential Risk</span>
+              <span id="modal-credentials" class="badge badge-anomalous">AT RISK (Default Pass)</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">EOL / EOS Lifecycle</span>
+              <span id="modal-lifecycle" class="badge badge-warning">EOS (End-of-Support)</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">AI Anomaly Flag</span>
+              <span id="modal-anomaly" class="badge badge-normal">Normal Signature</span>
+            </div>
+          </div>
+
+          <!-- Protocol Telemetry Matrix -->
+          <div class="protocol-matrix-section">
+            <h4>Discovered IoT Protocols &amp; Probes</h4>
+            <div id="modal-protocol-badges" class="protocol-badges">
+              <span class="proto-badge active">SNMP</span>
+              <span class="proto-badge active">UPnP</span>
+              <span class="proto-badge active">mDNS</span>
+              <span class="proto-badge active">MQTT</span>
+              <span class="proto-badge active">SSDP</span>
+              <span class="proto-badge active">RTSP</span>
+              <span class="proto-badge active">ONVIF</span>
+            </div>
+          </div>
+
+          <!-- Open Ports Table -->
+          <div class="table-section">
+            <h4>Open Ports &amp; Observed Service Telemetry</h4>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Port</th>
+                  <th>Service</th>
+                  <th>Version / Banner</th>
+                  <th>Risk</th>
+                </tr>
+              </thead>
+              <tbody id="modal-ports-body">
+                <tr>
+                  <td colspan="4" class="text-center">No open ports recorded.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-modal-close-footer" class="btn btn-secondary">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Persistent Scan History Modal -->
+    <div id="history-modal" class="modal-backdrop hidden">
+      <div class="modal-card card glassmorphism modal-lg">
+        <div class="modal-header">
+          <div class="modal-title">
+            <span class="device-badge">DB</span>
+            <div>
+              <h3>Persistent Scan History &amp; Audit Trail</h3>
+              <p class="sub-text">Saved records from SQLite ScanStore</p>
+            </div>
+          </div>
+          <button id="btn-close-history-modal" class="btn-close">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="table-section">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Scan ID</th>
+                  <th>Target</th>
+                  <th>Type</th>
+                  <th>Risk Score</th>
+                  <th>Risk Level</th>
+                  <th>Duration</th>
+                  <th>Created At</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body">
+                <tr>
+                  <td colspan="8" class="text-center">No scan history recorded.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-history-close-footer" class="btn btn-secondary">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Print Report Hidden Container (For PDF Generation) -->
+    <div id="print-area" class="print-area"></div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

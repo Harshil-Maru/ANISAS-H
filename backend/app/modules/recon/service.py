@@ -264,10 +264,19 @@ class ReconService:
                     len(hosts),
                     session.session_id,
                 )
+                ports_to_scan = None
+                if prof_cfg.get("ports"):
+                    try:
+                        from app.modules.recon.validators import parse_port_list
+                        ports_to_scan = parse_port_list(prof_cfg["ports"])
+                    except Exception as parse_exc:
+                        logger.warning("ReconService: Failed to parse profile ports '%s': %s", prof_cfg.get("ports"), parse_exc)
+
                 devices, ports_map, services_map = fingerprint_hosts(
                     hosts=hosts,
                     max_workers=max_workers,
                     port_timeout=port_timeout,
+                    ports=ports_to_scan,
                 )
                 fingerprint_duration_s = time.monotonic() - t_fp_start
                 _update_session(session, ReconStatus.RUNNING, stage_done="fingerprinting")
