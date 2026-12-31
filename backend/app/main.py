@@ -36,12 +36,14 @@ app = FastAPI(
 )
 
 # ── Enable CORS for frontend dashboard ─────────────────────────────────────────
+# Only the origins in settings.CORS_ORIGINS may call the API from a browser,
+# so a random website you visit can't start scans through it.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 # ── Register module routers ───────────────────────────────────────────────────

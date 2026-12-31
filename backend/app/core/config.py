@@ -110,6 +110,18 @@ class Settings:
     # ── API Prefixes ──────────────────────────────────────────────────────────
     API_V1_PREFIX: str = "/api/v1"
 
+    # ── CORS ──────────────────────────────────────────────────────────────────
+    # Only these web pages may call the API from a browser. Comma-separated.
+    # The dashboard at /dashboard is served by the API itself, so it always works.
+    CORS_ORIGINS: list[str] = [
+        o.strip()
+        for o in os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:8000,http://127.0.0.1:8000,http://localhost:5500,http://127.0.0.1:5500",
+        ).split(",")
+        if o.strip()
+    ]
+
 
 # Module-level singleton — import this everywhere
 settings = Settings()
